@@ -1,0 +1,27 @@
+* { box-sizing: border-box; }
+body { margin: 0; color: #eee8d8; background: #272a32; font: 14px system-ui, sans-serif; }
+#scene { position: fixed; inset: 0; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+header { position: fixed; inset: 0 0 auto; display: flex; justify-content: space-between;
+  align-items: flex-start; gap: 12px; padding: 18px clamp(12px,4vw,36px); pointer-events: none; }
+h1 { margin: 0; font: 600 clamp(20px,4vw,35px) Georgia,serif; text-shadow: 0 2px 6px #101114; }
+#location { margin: 5px 0; color: #e8d2a7; text-shadow: 0 1px 5px #000; }
+.tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+output, button, #hint, #status, #diagnostics { background: #24252a; border: 1px solid #625746; border-radius: 6px; padding: 7px 10px; }
+output { white-space: nowrap; font-variant-numeric: tabular-nums; }
+button { pointer-events: auto; color: inherit; font: inherit; cursor: pointer; }
+button[aria-pressed=true] { border-color: #e1ba7b; color: #ffe2af; }
+#status, #hint { position: fixed; left: 50%; transform: translateX(-50%); text-align: center; margin: 0; }
+#status { top: 45%; }
+#hint { bottom: 14px; width: max-content; max-width: calc(100% - 24px); pointer-events: none; }
+#stick { display: none; position: fixed; left: max(20px,env(safe-area-inset-left));
+  bottom: max(26px,env(safe-area-inset-bottom)); width: 112px; height: 112px; border-radius: 50%;
+  border: 1px solid #bcb19b; background: #1d202878; touch-action: none; }
+#stick i { position: absolute; top: 50%; left: 50%; width: 38px; height: 38px;
+  margin: -19px; border-radius: 50%; background: #ded3baa6; pointer-events: none; }
+#diagnostics { position: fixed; inset: 100px 12px auto; max-height: 65vh; overflow: auto; white-space: pre-wrap; }
+@media (any-pointer: coarse) {
+  #stick { display: block; }
+  #hint { left: auto; right: 12px; transform: none; max-width: calc(100% - 160px); }
+}

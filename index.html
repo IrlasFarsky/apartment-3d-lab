@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apartment 3D Lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <main id="scene" aria-label="Трёхмерная сцена заброшенного дома"></main>
+  <header><h1>Apartment 3D Lab</h1><output id="fps" aria-live="off">— FPS</output></header>
+  <p id="status" role="status">Загрузка сцены…</p>
+  <footer>
+    <span>Мышь · перетаскивание и колесо</span>
+    <span>Экран · один палец и щипок</span>
+  </footer>
+  <script type="module">
+    import('./main.js').catch(error => {
+      document.querySelector('#status').textContent =
+        'Не удалось открыть сцену. Проверьте подключение к интернету и поддержку WebGL 2.';
+      console.error(error);
+    });
+  </script>
+</body>
+</html>

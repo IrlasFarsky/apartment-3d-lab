@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Forsaken House · Stage 03C</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <main id="scene" aria-label="Трёхмерная сцена особняка"></main>
+  <header>
+    <div><h1>The Forsaken House</h1><p id="location">Участок</p></div>
+    <div class="tools"><output id="fps" aria-live="off">— FPS</output>
+      <button id="quality" type="button" aria-pressed="false">Экономия</button>
+      <button id="reset" type="button">К входу</button>
+    </div>
+  </header>
+  <p id="status" role="status">Загрузка особняка…</p>
+  <p id="hint">WASD или стрелки · обзор мышью · E взаимодействие</p>
+  <button id="action" type="button" aria-label="Взаимодействие">Действие</button>
+  <div id="stick" aria-label="Перемещение"><i></i></div>
+  <pre id="diagnostics" hidden></pre>
+  <script type="module">
+    import('./main.js').catch(error => {
+      const status = document.querySelector('#status');
+      status.hidden = false;
+      status.textContent = 'Ошибка загрузки. Нужны WebGL 2 и подключение к интернету.';
+      if (new URLSearchParams(location.search).has('test')) status.textContent = error.message;
+      console.error(error);
+    });
+  </script>
+</body>
+</html>

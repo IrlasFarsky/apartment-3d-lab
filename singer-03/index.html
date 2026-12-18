@@ -1,0 +1,45 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>John F. Singer House · Чердак и кровля</title><link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1b3738;background:#faf8f1;font:16px/1.53 system-ui,sans-serif}
+main{width:min(94%,1370px);margin:auto}header{border-top:5px solid #244c4b;padding:18px 0}
+h1,h2,h3{font:normal clamp(38px,5vw,71px)/1.07 Georgia;margin:12px 0}h2{font-size:clamp(29px,3.8vw,46px)}h3{font-size:25px}p{max-width:84ch}
+a{color:#176365;text-underline-offset:4px}small,.k{color:#90452b;font-size:12px;font-weight:650;letter-spacing:1.55px;text-transform:uppercase}
+.bar,nav,.tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center}nav{gap:15px}.bar{justify-content:space-between}
+button,select{background:transparent;color:inherit;font:inherit;border:1px solid #aeb8af;cursor:pointer;border-radius:4px;padding:8px 13px}
+button[aria-pressed=true],button:hover{background:#214b4b;color:white;border-color:#214b4b}
+.tools{font-size:14px;padding:11px 0}.line{width:1px;height:25px;background:#a5ada4;margin:0 6px}
+#stage{height:clamp(420px,68vh,880px);position:relative;overflow:hidden;background:#f1eee6}
+#view,#labels{width:100%;height:100%;position:absolute;inset:0}#view{display:block;touch-action:none}#labels{pointer-events:none}
+#wait{position:absolute;top:45%;left:10%;width:80%;text-align:center}.label{position:absolute;transform:translate(-50%,-50%);font-size:clamp(9px,.92vw,14px);background:#fffaf0ea;color:#183636;border:1px solid #aaa99d;padding:2px 6px;border-radius:2px;white-space:nowrap;letter-spacing:.04em}
+#panel{border-block:1px solid #b0b4a9}.big{position:fixed;inset:0;background:#faf8f1;z-index:5;display:flex;flex-direction:column;padding:7px}.big #stage{flex:1;min-height:0}.locked{overflow:hidden}
+.hint{font-size:14px;color:#4b615c;margin:12px 0}
+section{margin:52px 0 0;padding:20px 0;border-top:1px solid #9fa9a2}img{display:block;width:100%;cursor:zoom-in}
+#paper{overflow:auto;max-height:85vh;background:white}#sheet{position:relative;width:100%}#over{position:absolute;inset:0;height:100%}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}figure{margin:0}figcaption{padding:9px 0}
+details{margin:14px 0}summary{cursor:pointer;font-size:19px;color:#175c5b}.scroll{overflow:auto}table{border-collapse:collapse;min-width:550px;width:100%;max-width:940px}td,th{padding:8px 10px;text-align:left;border-bottom:1px solid #d4d7d0}
+footer{padding:28px 0}#compass{position:absolute;bottom:15px;left:15px;font-size:13px;background:#ffffffb8;padding:4px;pointer-events:none}
+[hidden]{display:none!important}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.tools{gap:5px;font-size:13px}.line{display:none}button{padding:8px 9px}#stage{height:55vh}nav{font-size:14px;gap:12px}section{margin-top:24px}.label{padding:1px 3px}#panel.big .hint{display:none}header{padding:10px 0}}
+</style></head>
+<body><main><header><div class="bar"><small>Apartment 3D Lab　 /　 SINGER–03</small><small>HABS PA–433　 ·　 1869</small></div>
+<h1>John F. Singer House</h1><div class="bar"><span>Питтсбург, Пенсильвания　 ·　 Чердак и кровля</span><nav><a href="#views">Ракурсы</a><a href="#method">Проверки</a></nav></div></header>
+<div id="panel"><div class="tools"><button data-floor="house">Дом</button><button data-floor="open">Без крыши</button><button data-floor="attic">Чердак</button><button data-floor="frame">Стропила</button><button data-floor="stairs">Площадка</button><button data-floor="run">Марш</button></div><div class="tools"><button data-cam="sw">ЮЗ</button><button data-cam="se">ЮВ</button><button data-cam="ne">СВ</button><button data-cam="nw">СЗ</button><button data-cam="top">Сверху</button>
+<i class="line"></i><button id="minus" aria-label="Отдалить">−</button><button id="plus" aria-label="Приблизить">+</button><button id="full">Во весь экран</button></div>
+<div id="stage"><canvas id="view"></canvas><div id="labels" hidden></div><div id="wait">Загрузка модели…</div></div>
+<div class="hint">Вращайте одним пальцем или мышью. Два пальца меняют масштаб и сдвигают вид. В режиме «Марш» убрано перекрытие над лестницей, в режиме «Площадка» оно на месте. Для вращения после вида сверху выберите любой угол.</div></div><section id="views"><small>01　 /　 Виды модели</small><h2>Чердак Singer House</h2><p>Нажмите на снимок, чтобы открыть его в полном размере.</p><div class="grid"><figure><a href="house.webp"><img src="house.webp" alt="Дом и кровля"></a><figcaption>Дом и кровля</figcaption></figure><figure><a href="open.webp"><img src="open.webp" alt="Открытый чердак"></a><figcaption>Открытый чердак</figcaption></figure><figure><a href="attic.webp"><img src="attic.webp" alt="Контур настила"></a><figcaption>Контур настила</figcaption></figure><figure><a href="frame.webp"><img src="frame.webp" alt="Схема стропил"></a><figcaption>Схема стропил</figcaption></figure><figure><a href="stairs.webp"><img src="stairs.webp" alt="Верхняя площадка"></a><figcaption>Верхняя площадка</figcaption></figure><figure><a href="run.webp"><img src="run.webp" alt="Подъём со второго этажа"></a><figcaption>Подъём со второго этажа</figcaption></figure></div></section>
+<section id="method"><small>02　 /　 HABS PA-433</small><h2>Обмер и реконструкция</h2>
+<p>Лист 2 показывает служебную лестницу. Листы 3–6 задают силуэт и оконные оси. Отдельного обмерного плана чердака нет. Схема скатов взята из SINGER-03A. Чердак показан единым пространством без предполагаемых комнат.</p>
+<div class="scroll"><table><tr><th>От пола первого этажа</th><th>Метры</th></tr>
+<tr><td>Пол второго этажа</td><td>+4,2672</td></tr><tr><td>Низ перекрытия</td><td>+8,2296</td></tr><tr><td>Настил чердака</td><td>+8,5344</td></tr><tr><td>Конёк</td><td>+13,716</td></tr></table></div>
+<p>На повороте принято 8 забежных ступеней по форме нижнего марша. Далее 16 подъёмов по обозначению 16 R. Высота подъёма 177,8 мм, прямая проступь 304,8 мм, ширина 1,016 м. В этой версии открыт вход на поворот вместо короткого участка ограждения II этажа.</p>
+<p>Минимальный расчётный просвет над новым маршем 2,184 м, между маршами 2,543 м. Площадка 1,067 × 1,016 м полностью попадает на настил. Просвет над ней 2,880 м с запасом 240 мм на каркас. У карнизов остаются низкие участки.</p>
+<p>В стенках вырезано 12 проёмов. Семь относятся к слуховым окнам, два к северным фронтонам и три к круглым окнам южного и западного фасадов. Переплёты условны. Показаны три оголовка над четырьмя массивами кладки.</p>
+<details open><summary>Открытые вопросы SINGER-03</summary>
+<p>01 · Западная цепочка на обоих планах даёт превышение 254 мм. Оси оставлены без коррекции.</p>
+<p>02 · Точное число забежных ступеней, узкие концы проступей, сопряжение поворота с северным окном и рисунок ограждений требуют уточнения. Проход рассчитан по геометрии, проверка строительных норм не проводилась.</p>
+<p>03 · Настил продолжен под скаты над галереями. Опирание выносов, фермы и сечения стропил не подтверждены. Показана схема направлений стропил с условным шагом 0,79 м. Врезки и крепёж не детализированы.</p>
+<p>04 · Наклонные переходы от кладки к трубам реконструированы. Два восточных массива сведены в один оголовок. Внутренние каналы, разделки, примыкания и гидроизоляция не рассчитаны.</p>
+<p>05 · Глубина слуховых окон, форма внутренних откосов и линии перелома кровли предположительные. Сток у щёк слуховых окон требует отдельной проверки.</p></details>
+<p><a href="attic.json">Геометрия чердака</a>　<a href="roof.json">Исходная кровля</a>　<a href="../singer-02/">Этажи I и II</a></p></section><footer>John F. Singer House · SINGER–03 · Питтсбург</footer></main><script type="module" src="viewer.js"></script></body></html>

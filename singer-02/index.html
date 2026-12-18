@@ -1,0 +1,65 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>John F. Singer House · Второй этаж</title><link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1b3738;background:#faf8f1;font:16px/1.53 system-ui,sans-serif}
+main{width:min(94%,1370px);margin:auto}header{border-top:5px solid #244c4b;padding:18px 0}
+h1,h2,h3{font:normal clamp(38px,5vw,71px)/1.07 Georgia;margin:12px 0}h2{font-size:clamp(29px,3.8vw,46px)}h3{font-size:25px}p{max-width:84ch}
+a{color:#176365;text-underline-offset:4px}small,.k{color:#90452b;font-size:12px;font-weight:650;letter-spacing:1.55px;text-transform:uppercase}
+.bar,nav,.tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center}nav{gap:15px}.bar{justify-content:space-between}
+button,select{background:transparent;color:inherit;font:inherit;border:1px solid #aeb8af;cursor:pointer;border-radius:4px;padding:8px 13px}
+button[aria-pressed=true],button:hover{background:#214b4b;color:white;border-color:#214b4b}
+.tools{font-size:14px;padding:11px 0}.line{width:1px;height:25px;background:#a5ada4;margin:0 6px}
+#stage{height:clamp(420px,68vh,880px);position:relative;overflow:hidden;background:#f1eee6}
+#view,#labels{width:100%;height:100%;position:absolute;inset:0}#view{display:block;touch-action:none}#labels{pointer-events:none}
+#wait{position:absolute;top:45%;left:10%;width:80%;text-align:center}.label{position:absolute;transform:translate(-50%,-50%);font-size:clamp(9px,.92vw,14px);background:#fffaf0ea;color:#183636;border:1px solid #aaa99d;padding:2px 6px;border-radius:2px;white-space:nowrap;letter-spacing:.04em}
+#panel{border-block:1px solid #b0b4a9}.big{position:fixed;inset:0;background:#faf8f1;z-index:5;display:flex;flex-direction:column;padding:7px}.big #stage{flex:1;min-height:0}.locked{overflow:hidden}
+.hint{font-size:14px;color:#4b615c;margin:12px 0}
+section{margin:52px 0 0;padding:20px 0;border-top:1px solid #9fa9a2}img{display:block;width:100%;cursor:zoom-in}
+#paper{overflow:auto;max-height:85vh;background:white}#sheet{position:relative;width:100%}#over{position:absolute;inset:0;height:100%}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}figure{margin:0}figcaption{padding:9px 0}
+details{margin:14px 0}summary{cursor:pointer;font-size:19px;color:#175c5b}.scroll{overflow:auto}table{border-collapse:collapse;min-width:550px;width:100%;max-width:940px}td,th{padding:8px 10px;text-align:left;border-bottom:1px solid #d4d7d0}
+footer{padding:28px 0}#compass{position:absolute;bottom:15px;left:15px;font-size:13px;background:#ffffffb8;padding:4px;pointer-events:none}
+[hidden]{display:none!important}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.tools{gap:5px;font-size:13px}.line{display:none}button{padding:8px 9px}#stage{height:55vh}nav{font-size:14px;gap:12px}section{margin-top:24px}.label{padding:1px 3px}#panel.big .hint{display:none}header{padding:10px 0}}
+</style></head>
+<body><main><header><div class="bar"><small>Apartment 3D Lab　 /　 SINGER–02</small><small>HABS PA–433　 ·　 1869</small></div>
+<h1>John F. Singer House</h1><div class="bar"><span>Питтсбург, Пенсильвания　 ·　 Второй этаж</span><nav><a href="#plans">Чертежи</a><a href="#views">Ракурсы</a><a href="#method">Размеры и допущения</a></nav></div></header>
+<div id="panel"><div class="tools"><button data-floor="lower">I этаж</button><button data-floor="upper">II этаж</button><button data-floor="both">Оба этажа</button><button data-floor="apart">Разнести</button></div><div class="tools">
+<button data-cam="sw">ЮЗ</button><button data-cam="se">ЮВ</button><button data-cam="ne">СВ</button><button data-cam="nw">СЗ</button><button data-cam="top">Сверху</button>
+<i class="line"></i><button id="cut">Срез 1,29 м</button><button id="tags">Названия</button><button id="minus" aria-label="Отдалить">−</button><button id="plus" aria-label="Приблизить">+</button><button id="full">Во весь экран</button></div>
+<div id="stage"><canvas id="view"></canvas><div id="labels" hidden></div><div id="wait">Загрузка модели…</div></div>
+<div class="hint">Вращайте одним пальцем или мышью. Два пальца меняют масштаб и сдвигают вид. Для осмотра проёмов включите срез. В режиме двух этажей подписан верхний. Для осмотра лестниц включите оба этажа.</div></div>
+<section id="plans"><small>01　 /　 Обмерный лист</small><h2>План и сверка</h2>
+<div class="tools"><button data-mode="original">Оригинал</button><button data-mode="plan">Размеры</button><button data-mode="overlay">Наложение</button><button id="less">−</button><button id="more">+</button><button id="fit">Вписать</button><a id="open" href="plan.svg">Открыть файл</a></div>
+<div id="mix" hidden>Прозрачность слоя　<input id="opacity" type="range" min="0" max="100" value="90">　Красный — стены, зелёный — проёмы, синий — контуры лестниц.</div>
+<div id="paper"><div id="sheet"><img id="base" src="plan.svg" alt="Метрический план"><img hidden id="over" src="overlay.svg" alt="Контуры цифрового плана"></div></div>
+<p class="hint">Скан для просмотра уменьшен до 4200 пикселей по ширине. На листе север слева. Размеры в метрах. Звёздочка отмечает несовпадение западной цепочки. Проёмы показаны без дверных полотен.</p></section>
+<section id="views"><small>02　 /　 Открытый этаж</small><h2>Пять проекций</h2><div class="grid" id="gallery"></div></section>
+<section id="method"><small>03　 /　 Обмеры и реконструкция</small><h2>Размеры и допущения</h2>
+
+<p>Лист 2 из 6, SECOND FLOOR PLAN. Обмер HABS PA-433 отражает состояние 1962 года. Дата постройки не доказывает неизменность планировки с 1869 года.</p>
+<div class="scroll"><table><tr><th>Цепочка</th><th>Прочтение на листе 2</th><th>Итог листа</th><th>Сумма, м</th></tr>
+<tr><td>Восток</td><td>33′ + 21′8″ + 20′</td><td>74′8″</td><td>22,7584</td></tr>
+<tr><td>Север</td><td>7′6″ + 26′ + 20′</td><td>53′6″</td><td>16,3068</td></tr>
+<tr><td>Юг</td><td>27′7″ + 30′6″ + 1′6″</td><td>59′7″</td><td>18,1610</td></tr>
+<tr><td>Запад *</td><td>12′9″ + 8′4″ + 15′2″ + 28′ + 8′4″</td><td>71′9″</td><td>22,1234</td></tr></table></div>
+<p>На листе 1 средние звенья дают 9′2″ + 1′ + 4′ + 1′ = 15′2″ и 8′9″ + 10′6″ + 8′9″ = 28′. На обоих листах сумма 72′7″ превышает подписанные 71′9″ на 254 мм. По записи нельзя однозначно определить ошибочный участок. Сохранены оси первого этажа и общий размер 21,8694 м. Отдельные привязки уточнены графически, остаток не распределён по комнатам.</p>
+<p>Высоты по южному фасаду, лист 4. Чистая высота обоих этажей 13′ (3,9624 м), перекрытие 1′ (0,3048 м), пол второго этажа +4,2672 м. X направлена на юг, Z на запад. Высоты частей в JSON отсчитываются от пола своего этажа.</p>
+<details open><summary>Сверка и допущения</summary>
+<p>Два нижних эркера заканчиваются на первом этаже. На втором сохранены прямые стены и проёмы над ними. По фасадам 3–6 сверены группы окон запад / юг / север / восток — 7 / 4 / 3 / 4. Форма обрамлений, переплёты, высоты подоконников и арок упрощены. У северной лестницы принят пониженный проём.</p>
+<p>Внешние стены привязаны к осям первого этажа. Внутренние грани и проёмы без явных размеров получены интерполяцией. Откосы прямые. Два входа западных спален приняты по 26″. Оси пяти топок в четырёх массивах сохранены с первого этажа. Кладка проходит через толщину перекрытия. Внутренние каналы не восстановлены.</p>
+<p>На парадной лестнице 23 подъёма. Для вспомогательной сохранена разбивка SINGER-01 с 28 подъёмами. Подпись 16 R и стрелки UP на листе 2 не позволяют однозначно отделить продолжение наверх. Резерв верхнего марша записан в JSON. Контуры вырезов, прямые ограждения высотой 0,965 м и площадки реконструированы. Выходы проверены на глубину 1,016 м. Минимальный вертикальный просвет до низа плиты над парадным маршем 2,478 м, над служебным 2,438 м. Нормативная безопасность лестниц не оценивалась.</p>
+<p>Форма скана не деформировалась по отдельным стенам. На наложении заметны местные смещения, особенно вокруг лестниц. В разнесённом виде добавлено 5,4 м для осмотра.</p></details>
+<p><a href="first.json">I этаж · JSON</a>　<a href="floor.json">II этаж · JSON</a>　<a href="../singer-01/">SINGER-01</a></p></section>
+<footer>John F. Singer House, 1318 Singer Place · Historic American Buildings Survey · PA-433 · Sheet 2 of 6</footer></main>
+<script>
+const el=id=>document.getElementById(id);
+let scale=1;
+function zoom(f){scale=Math.max(1,Math.min(7,scale*f));el('sheet').style.width=scale*100+'%'}
+el('more').onclick=()=>zoom(1.5);el('less').onclick=()=>zoom(2/3);el('fit').onclick=()=>zoom(.01);el('sheet').onclick=()=>zoom(1.5);
+el('opacity').oninput=e=>el('over').style.opacity=e.target.value/100;
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{let m=b.dataset.mode;el('base').src=el('open').href=m==='plan'?'plan.svg':'original.png';el('over').hidden=el('mix').hidden=m!=='overlay';document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+document.querySelector('[data-mode="plan"]').click();
+for(let [f,n] of Object.entries({top:'Сверху · ортогональная проекция',sw:'Юго-запад',se:'Юго-восток',ne:'Северо-восток',nw:'Северо-запад'}))el('gallery').insertAdjacentHTML('beforeend','<figure><a href="'+f+'.webp"><img loading="lazy" src="'+f+'.webp" alt="'+n+'"></a><figcaption>'+n+'</figcaption></figure>');
+</script><script type="module" src="viewer.js"></script></body></html>

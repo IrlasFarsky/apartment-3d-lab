@@ -244,17 +244,23 @@ float wallpaperU(vec2 p, vec2 normal) {
   };
 }
 
-// The original partition stops at 426 in and the perpendicular face starts at
-// 427 in. Close just the exposed room-side return. The base mesh and walk
-// collision triangles remain byte-for-byte identical to WALK-07B.
+// The partition stops at 426 in and the perpendicular face starts at 427 in.
+// At the stair the two edges meet in a T: a narrow fold covers the subpixel
+// raster seam there. These are room-side finishes, outside the collision mesh.
 export function hallCornerReturn(material) {
   const inch = .0254;
-  const [x, a, b, top] = [420, 426, 427, 156].map(v=>v*inch);
+  const top = 156*inch;
+  const positions = [];
+  function returnFace(a,b) {
+    const [x,z] = a.map(v=>v*inch);
+    const [u,v] = b.map(v=>v*inch);
+    positions.push(x,0,z, x,top,z, u,top,v, x,0,z, u,top,v, u,0,v);
+  }
+  returnFace([420,426], [420,427]);
+  returnFace([420,216.06], [420.06,216]);
+  returnFace([631.94,216], [632,216.06]);
   const geometry = new T.BufferGeometry();
-  geometry.setAttribute('position', new T.Float32BufferAttribute([
-    x,0,a, x,top,a, x,top,b,
-    x,0,a, x,top,b, x,0,b
-  ],3));
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions,3));
   geometry.computeVertexNormals();
   const mesh = new T.Mesh(geometry,material);
   mesh.userData.part = 'inner';

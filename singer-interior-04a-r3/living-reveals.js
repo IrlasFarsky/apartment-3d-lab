@@ -1,0 +1,146 @@
+// Local repairs against the accepted 04A-R2 geometry index layout.
+// All dimensions are plan inches, with height in the third coordinate.
+const I=.0254, EPS=.00009;
+const cross=(a,b,p)=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);
+const eq=(a,b)=>Math.abs(a-b)<EPS;
+const slope=26/38, inset=12*Math.hypot(1,slope);
+const bayX=z=>914+slope*(z-108)-inset;
+const bayZ=108+(928-914+inset)/slope;
+const corners=[[914,108],[940,146],[940,178],[914,216]];
+const innerCorners=[[bayX(120),120],[928,bayZ],[928,324-bayZ],[bayX(120),204]];
+
+// Join the existing inner and outer wall lines at their exact intersection.
+// The adjoining polygons share the cut plane; no filler or double face.
+const cut=(corner,inside,sample)=>{
+  const sign=Math.sign(cross(corner,inside,sample));
+  return p=>sign*cross(corner,inside,p)/Math.hypot(inside[0]-corner[0],inside[1]-corner[1]);
+};
+const miter=(i,sample)=>cut(corners[i],innerCorners[i],sample);
+const baySections=[
+  {wall:[9108,9144],cap:[351,357],sample:[880,114],ends:[0]},
+  {wall:[9144,9180],cap:[357,363],sample:[880,210],ends:[3]},
+  {wall:[9324,9864],cap:[387,399],sample:[922,132],ends:[0,1]},
+  {wall:[9864,10404],cap:[399,411],sample:[934,162],ends:[1,2]},
+  {wall:[10404,10944],cap:[411,423],sample:[922,192],ends:[2,3]}
+];
+
+function clip(poly,distance){
+  const out=[];
+  for(let i=0;i<poly.length;i++){
+    const a=poly[i],b=poly[(i+1)%poly.length],da=distance(a),db=distance(b);
+    if(da>=-EPS)out.push(a);
+    if((da>=-EPS)!==(db>=-EPS)){
+      const t=da/(da-db);
+      out.push(a.map((x,j)=>x+(b[j]-x)*t));
+    }
+  }
+  return out;
+}
+function twiceArea(a,b,c){
+  const u=b.map((x,j)=>x-a[j]),v=c.map((x,j)=>x-a[j]);
+  return Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]);
+}
+
+export function repairLivingReveals(data){
+  const win=data.openings.find(o=>o.id==='1-O012');
+  if(!win||win.width!==66||win.center[0]!==764||win.depth!==24||
+    win.splayFrom!==18.5||win.flare!==6||win.level!==1)
+    throw Error('Living-room twin window datum changed');
+  const source=data.indices['0/wall/ashlar'];
+  const points=ids=>ids.map(i=>data.vertices[i].map(v=>v/I));
+  const get=(start,end)=>points(source.slice(start,end));
+  const check=(start,end,allowed)=>{
+    if(!get(start,end).every(allowed))throw Error('Wall source range changed: '+start);
+  };
+  check(1644,2832,p=>p[0]>=731-EPS&&p[0]<=797+EPS&&p[1]>=-EPS&&p[1]<=24+EPS&&p[2]>=win.head-8-EPS&&p[2]<=156+EPS);
+  check(1584,1608,p=>p[0]>=725-EPS&&p[0]<=731+EPS&&p[1]>=18.5-EPS&&p[1]<=24+EPS&&p[2]>=win.head-EPS);
+  check(2916,2940,p=>p[0]>=797-EPS&&p[0]<=803+EPS&&p[1]>=18.5-EPS&&p[1]<=24+EPS&&p[2]>=win.head-EPS);
+  for(const section of baySections){
+    check(...section.wall,p=>p[0]>=872-EPS&&p[0]<=940+EPS&&p[1]>=108-EPS&&p[1]<=216+EPS);
+  }
+  // Recover the exact existing external arch profile; do not refit it.
+  const profile=new Map(),outer=[];
+  for(let i=1644;i<2832;i+=3){
+    const ids=source.slice(i,i+3),p=points(ids);
+    if(!p.every(q=>eq(q[1],0)))continue;
+    outer.push(...ids);
+    for(const q of p){
+      const x=Math.round(q[0]*1e5)/1e5;
+      profile.set(x,Math.min(profile.get(x)??Infinity,q[2]));
+    }
+  }
+  const curve=[...profile.entries()].sort((a,b)=>a[0]-b[0]);
+  if(curve.length!==34||!eq(curve[0][0],731)||!eq(curve.at(-1)[0],797)||
+     !eq(curve[0][1],win.head-8)||outer.length!==198)throw Error('Arch profile changed');
+  const spring=win.head-8;
+  const keyOf=p=>p.map(x=>Math.round(x*1e6)).join(',');
+  const known=new Map(data.vertices.map((p,i)=>[keyOf(p),i]));
+  const vertex=(p)=>{
+    const metres=p.map(v=>v*I),key=keyOf(metres);
+    if(!known.has(key)){known.set(key,data.vertices.length);data.vertices.push(metres.map(v=>Math.round(v*1e6)/1e6));}
+    return known.get(key);
+  };
+  const emit=(result,poly)=>{
+    for(let i=1;i<poly.length-1;i++){
+      const tri=[poly[0],poly[i],poly[i+1]];
+      if(twiceArea(...tri)<1e-7)continue;
+      const ids=tri.map(vertex);
+      if(new Set(ids).size===3)result.push(...ids);
+    }
+  };
+  const transform=(ids,planes,result)=>{
+    const p=points(ids);
+    if(planes.every(f=>p.every(q=>f(q)>=-EPS))){result.push(...ids);return;}
+    const poly=planes.reduce((p,f)=>clip(p,f),p);
+    emit(result,poly);
+  };
+  const result=[];
+  // The left and right widening jambs formerly continued to the crown,
+  // while the head retained its narrow outline. Join them at the springing.
+  const jambs=[[1512,1518],[1548,1554],[2844,2850],[2874,2880]];
+  for(const [a,b] of jambs){
+    check(a,b,p=>p[2]>=-EPS&&p[2]<=156+EPS&&
+      (p[0]>=725-EPS&&p[0]<=731+EPS||p[0]>=797-EPS&&p[0]<=803+EPS));
+  }
+  // Loft the arch from the unchanged outer wall to the splay origin, then
+  // widen only its innermost 5.5 inches. Both spring heights and arched
+  // crests stay at the accepted elevations. The centre bridge stays fixed.
+  const widen=x=>x<=761?x-6*(761-x)/30:x>=767?x+6*(x-767)/30:x;
+  for(let i=0;i<source.length;i+=3){
+    if(i===1644){
+      result.push(...outer);
+      for(let j=1;j<curve.length;j++){
+        const [a,y]=curve[j-1],[b,z]=curve[j],aa=widen(a),bb=widen(b);
+        emit(result,[[a,0,y],[b,0,z],[b,18.5,z],[a,18.5,y]]);
+        emit(result,[[a,18.5,y],[b,18.5,z],[bb,24,z],[aa,24,y]]);
+        emit(result,[[aa,24,y],[bb,24,z],[bb,24,156],[aa,24,156]]);
+      }
+    }
+    if(i>=1644&&i<2832||i>=1584&&i<1608||i>=2916&&i<2940)continue;
+    const ids=source.slice(i,i+3);
+    if(jambs.some(([a,b])=>i>=a&&i<b)){
+      transform(ids,[p=>spring-p[2]],result);continue;
+    }
+    const section=baySections.find(s=>i>=s.wall[0]&&i<s.wall[1]);
+    if(section){transform(ids,section.ends.map(n=>miter(n,section.sample)),result);continue;}
+    result.push(...ids);
+  }
+  // At the two rectangular bay returns the original wall extends 5 inches
+  // above the facet wall. Close only this above-ceiling part of the cut.
+  for(const i of [0,3]){
+    const a=corners[i],b=innerCorners[i];
+    emit(result,[[...a,151],[...b,151],[...b,156],[...a,156]]);
+  }
+  data.indices['0/wall/ashlar']=result;
+  const caps=data.indices['0/wall/cutashlar'],cutResult=[];
+  for(let i=0;i<caps.length;i+=3){
+    const ids=caps.slice(i,i+3),section=baySections.find(s=>i>=s.cap[0]&&i<s.cap[1]);
+    if(section){
+      if(!points(ids).every(p=>eq(p[2],51)&&p[0]>=872-EPS&&p[0]<=940+EPS&&p[1]>=108-EPS&&p[1]<=216+EPS))
+        throw Error('Bay cut-plane datum changed');
+      transform(ids,section.ends.map(n=>miter(n,section.sample)),cutResult);
+    }else cutResult.push(...ids);
+  }
+  data.indices['0/wall/cutashlar']=cutResult;
+  return {curve,spring,innerCorners,sourceCount:source.length/3,correctedCount:result.length/3};
+}

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apartment 3D Lab</title>
+  <style>
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #f1eee6; color: #173c3d; font: 16px system-ui, sans-serif; }
+    main { padding: 24px; text-align: center; }
+    button { font: inherit; padding: 10px 16px; }
+  </style>
+</head>
+<body>
+  <main>
+    <p id="status" role="status">Проверяем актуальную версию особняка…</p>
+    <button id="retry" hidden>Повторить</button>
+  </main>
+  <script>
+    const status = document.getElementById('status');
+    const retry = document.getElementById('retry');
+    retry.onclick = () => location.reload();
+
+    async function openLatest() {
+      // The shell is stable. Only the small release manifest must bypass every cache.
+      const manifestUrl = new URL('release.json', location.href);
+      manifestUrl.searchParams.set('fresh', `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+      const response = await fetch(manifestUrl, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`Release manifest: HTTP ${response.status}`);
+      const release = await response.json();
+      if (!/^singer-[a-z0-9-]+$/.test(release.directory) ||
+          !/^[0-9a-f]{40}$/.test(release.commit) ||
+          typeof release.version !== 'string' || !release.version.trim()) {
+        throw new Error('Invalid release manifest');
+      }
+
+      // All of this release's modules, fetches and links resolve against its immutable directory.
+      const base = new URL(`../${release.directory}/`, location.href);
+      const pageUrl = new URL('index.html', base);
+      pageUrl.searchParams.set('release', release.commit);
+      const page = await fetch(pageUrl, { cache: 'no-store' });
+      if (!page.ok) throw new Error(`Release page: HTTP ${page.status}`);
+      const model = new DOMParser().parseFromString(await page.text(), 'text/html');
+      if (!model.querySelector('script[type="module"]')) throw new Error('Missing model entry point');
+      for (const oldBase of model.querySelectorAll('base')) oldBase.remove();
+      const modelBase = model.createElement('base');
+      modelBase.href = base.href;
+      model.head.prepend(modelBase);
+      model.documentElement.dataset.publishedVersion = release.version;
+      model.documentElement.dataset.publishedCommit = release.commit;
+      const versionLabel = model.querySelector('header small');
+      if (versionLabel) versionLabel.textContent = `1869　/　${release.version}`;
+
+      // Parse the original page in the current document so its import map and modules run normally.
+      // The address and query string stay at /latest/ throughout.
+      document.open();
+      document.write('<!doctype html>' + model.documentElement.outerHTML);
+      document.close();
+    }
+
+    openLatest().catch(error => {
+      console.error(error);
+      status.textContent = 'Не удалось загрузить актуальную версию. Повторите попытку.';
+      retry.hidden = false;
+    });
+  </script>
+</body>
+</html>

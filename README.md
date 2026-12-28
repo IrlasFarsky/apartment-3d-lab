@@ -26,3 +26,9 @@ python -m http.server 8000 --bind 127.0.0.1
 - `house.js` — геометрия и материалы дома. Прямоугольные детали объединены по материалам через InstancedMesh.
 
 [Документация Three.js](https://threejs.org/docs/)
+
+## Актуальная интерактивная модель
+
+[Открыть текущую опубликованную версию Singer House](https://irlasfarsky.github.io/apartment-3d-lab/latest/).
+
+Регламент публикации, контроля и отката — [PUBLISHING.md](PUBLISHING.md).

@@ -1,0 +1,138 @@
+import * as T from 'three';
+import {map,paper,boards} from './living-room.js';
+
+const I=.0254,CEILING=3.9624;
+// Sheet 1: LIBRARY, 17 ft 8 in × 18 ft 8 in. The masonry and floor are
+// already calibrated. Its actual rear partition face is 210 in, not 216 in;
+// preserve that local historical discrepancy. The fireplace is omitted from the trim run.
+const outline=[[420,-8],[632,-8],[632,210],[420,210]].map(p=>p.map(x=>x*I));
+const lengths=outline.map((a,i)=>Math.hypot(...outline[(i+1)%4].map((x,j)=>x-a[j])));
+const perimeter=lengths.reduce((a,b)=>a+b,0),repeat=perimeter/Math.round(perimeter/.42);
+let offset=0;
+export const LIBRARY_PAPER_SPANS=outline.map((a,i)=>{
+  const b=outline[(i+1)%4],length=lengths[i],tangent=b.map((x,j)=>(x-a[j])/length);
+  const span={a,b,length,tangent,offset,repeat,mask:2};offset+=length;return span;
+});
+// This full-height gap is the remaining library opening to the north passage.
+// Its width is retained from the plan-based model, 9 ft head is INFERRED.
+export const LIBRARY_NORTH_DOOR={id:'LIBRARY-PASSAGE',level:0,axis:1,along:[132,168],depth:[406,420],head:108,top:156};
+// The rear partition's end faces exactly duplicate the longer side wall
+// faces in the concealed six-inch masonry junction. Retain the longer
+// continuous side faces and remove only the four redundant triangles.
+export function repairLibraryJunctions(data){
+  const key='0/inner/plaster',indices=data.indices[key],out=[];
+  let removed=0;
+  const eq=(a,b)=>Math.abs(a-b)<.0001;
+  for(let i=0;i<indices.length;i+=3){
+    const ids=indices.slice(i,i+3),p=ids.map(j=>data.vertices[j].map(v=>v/I));
+    const redundant=[420,632].some(x=>p.every(q=>eq(q[0],x)&&[210,216].some(z=>eq(q[1],z))&&[0,156].some(h=>eq(q[2],h))));
+    if(redundant)removed++;else out.push(...ids);
+  }
+  if(removed!==4)throw Error('Library rear-wall junction changed: '+removed);
+  data.indices[key]=out;
+}
+const doors=[
+  {x:632*I,inward:-1,z:[60*I,94*I]},
+  {x:420*I,inward:1,z:[132*I,168*I]}
+];
+
+export function createLibraryRoom(renderer,oakMap){
+  const wallpaper=map(renderer,ctx=>paper(ctx,{base:'#794638',line:'#bd9272',leaf:'#ac7b5f',dark:'#321b1412',light:'#d7b28520'}));
+  const floor=map(renderer,boards);
+  const inside='(vLivingLocal.x>=10.668 && vLivingLocal.x<=16.0528 && vLivingLocal.z>=-.2032 && vLivingLocal.z<=5.334)';
+  const livingThreshold='(vLivingLocal.x>=16.0528 && vLivingLocal.x<=16.1798 && vLivingLocal.z>=1.524 && vLivingLocal.z<=2.3876)';
+  const passageThreshold='(vLivingLocal.x>=10.4902 && vLivingLocal.x<=10.668 && vLivingLocal.z>=3.3528 && vLivingLocal.z<=4.2672)';
+  function finish(key,material){
+    let code,texture;
+    if(key==='0/deck/floor'){
+      texture=floor;code='if(abs(vLivingLocal.y)<.001 && ('+inside+' || '+livingThreshold+' || '+passageThreshold+')) diffuseColor.rgb=texture2D(libraryMap,vec2(vLivingLocal.x/1.016,vLivingLocal.z/1.83)).rgb;';
+    }else if(key==='1/deck/floor'){
+      code='if(abs(vLivingLocal.y+.3048)<.001 && '+inside+') diffuseColor.rgb=vec3(.86,.79,.65);';
+    }else if(key==='0/inner/plaster'||key==='0/wall/ashlar'){
+      texture=wallpaper;
+      code='vec3 libraryColor=texture2D(libraryMap,vLivingPaper.xy).rgb; diffuseColor.rgb=mix(diffuseColor.rgb,libraryColor,step(1.5,vLivingPaper.z));';
+    }else return;
+    const previous=material.onBeforeCompile,priorKey=material.customProgramCacheKey();
+    material.customProgramCacheKey=()=>priorKey+'-library-'+key;
+    material.onBeforeCompile=shader=>{
+      previous.call(material,shader);
+      shader.fragmentShader='uniform sampler2D libraryMap;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',code+'\n#include <roughnessmap_fragment>');
+      if(texture)shader.uniforms.libraryMap={value:texture};
+    };
+  }
+  const group=new T.Group();group.name='Library · conceptual finishes';
+  const oak=new T.MeshStandardMaterial({color:0xb28b6b,map:oakMap,roughness:.5,side:T.DoubleSide});
+  const positions=[],uvs=[];
+  const profile=[[0,0],[.018,0],[.018,.135],[.024,.151],[.014,.166],[0,.166]];
+  const casingWidth=.055,casingDepth=.018,head=108*I;
+  const inward=s=>[-s.tangent[1],s.tangent[0]];
+  // A 90° miter at each rectangular room corner; terminate at door jambs
+  // and at the existing chimney masonry. The wood grain runs along the wall.
+  const exclusions={1:[[60*I-casingWidth,94*I+casingWidth]],2:[[488*I,560*I]],3:[[132*I-casingWidth,168*I+casingWidth]]};
+  function tri(a,b,c,uv){positions.push(...a,...b,...c);uvs.push(...uv[0],...uv[1],...uv[2]);}
+  const trimRuns=[];
+  for(const [i,s] of LIBRARY_PAPER_SPANS.entries()){
+    const n=inward(s),axis=i%2===0?0:1;
+    const skip=(exclusions[i]||[]).map(([a,b])=>[a,b].map(x=>(x-s.a[axis])/s.tangent[axis]).sort((a,b)=>a-b));
+    const cuts=[0,s.length,...skip.flat()].sort((a,b)=>a-b);
+    for(let j=1;j<cuts.length;j++){
+      const lo=cuts[j-1],hi=cuts[j];
+      if(skip.some(([a,b])=>(lo+hi)/2>a&&(lo+hi)/2<b))continue;
+      const prev=inward(LIBRARY_PAPER_SPANS[(i+3)%4]),next=inward(LIBRARY_PAPER_SPANS[(i+1)%4]);
+      const n0=lo<1e-8?n.map((x,k)=>x+prev[k]):n;
+      const n1=hi>s.length-1e-8?n.map((x,k)=>x+next[k]):n;
+      const at=(u,[depth,y],normal)=>[s.a[0]+u*s.tangent[0]+depth*normal[0],y,s.a[1]+u*s.tangent[1]+depth*normal[1]];
+      const a=profile.map(p=>at(lo,p,n0)),b=profile.map(p=>at(hi,p,n1));
+      for(let k=0;k<profile.length-1;k++){
+        const uv00=[profile[k][1]/.19,lo/1.26],uv01=[profile[k+1][1]/.19,lo/1.26];
+        const uv10=[profile[k][1]/.19,hi/1.26],uv11=[profile[k+1][1]/.19,hi/1.26];
+        tri(a[k],b[k],b[k+1],[uv00,uv10,uv11]);tri(a[k],b[k+1],a[k+1],[uv00,uv11,uv01]);
+      }
+      for(const [end,t] of [[a,lo],[b,hi]])if(t>1e-8&&t<s.length-1e-8)
+        for(let k=1;k<end.length-1;k++)tri(end[0],end[k],end[k+1],[[0,0],[.1,0],[.1,.1]]);
+      trimRuns.push({i,lo,hi});
+    }
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geo.computeVertexNormals();
+  const baseboard=new T.Mesh(geo,oak);baseboard.castShadow=baseboard.receiveShadow=true;group.add(baseboard);
+  function casing(x,y,z,height,width,horizontal){
+    const g=new T.BoxGeometry(casingDepth,height,width),p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv;
+    for(let i=0;i<p.count;i++){
+      if(horizontal)uv.setXY(i,p.getY(i)/.19,p.getZ(i)/1.26);
+      else uv.setXY(i,(Math.abs(n.getX(i))>.5?p.getZ(i):p.getX(i))/.19,p.getY(i)/1.26);
+    }
+    const m=new T.Mesh(g,oak);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;group.add(m);
+  }
+  for(const {x,inward,z:[a,b]} of doors){
+    const face=x+inward*casingDepth/2;
+    casing(face,head/2,a-casingWidth/2,head,casingWidth,false);
+    casing(face,head/2,b+casingWidth/2,head,casingWidth,false);
+    casing(face,head+casingWidth/2,(a+b)/2,casingWidth,b-a+2*casingWidth,true);
+  }
+  const collisions=new T.Group();
+  for(const obj of group.children){const proxy=obj.clone();proxy.userData={part:'inner',collisionOnly:true};proxy.visible=false;collisions.add(proxy);}
+  // One modest, historically styled gas pendant. A static point shadow is
+  // reused and its bias follows the validated R4.1 settings.
+  const fixture=new T.Group();fixture.position.set(526*I,CEILING,104*I);
+  const brass=new T.MeshStandardMaterial({color:0xb68b49,metalness:.45,roughness:.4});
+  const glass=new T.MeshStandardMaterial({color:0xf3ddad,roughness:.75,emissive:0xffb36b,emissiveIntensity:0});
+  function piece(g,m,y){const mesh=new T.Mesh(g,m);mesh.position.y=y;fixture.add(mesh);return mesh;}
+  piece(new T.CylinderGeometry(.13,.10,.045,20),brass,-.0225);
+  piece(new T.CylinderGeometry(.016,.016,.72,12),brass,-.405);
+  piece(new T.CylinderGeometry(.08,.14,.12,20),brass,-.79);
+  const shade=piece(new T.SphereGeometry(.19,20,12),glass,-.98);shade.scale.y=.8;
+  const light=new T.PointLight(0xffad6b,25,5.6,2);light.position.y=-1.05;fixture.add(light);
+  light.castShadow=true;light.shadow.autoUpdate=false;light.shadow.camera.near=.045;light.shadow.bias=-.008;
+  light.shadow.mapSize.set(256,256);light.visible=false;group.add(fixture);
+  let size=256;
+  function lighting(on,economy,visible){
+    fixture.visible=visible;light.visible=on&&visible;glass.emissiveIntensity=on?.8:0;
+    light.shadow.bias=economy?-.008:-.004;
+    const next=economy?256:512;
+    if(next!==size){size=next;light.shadow.map?.dispose();light.shadow.map=null;light.shadow.mapSize.set(size,size);}
+    if(light.visible)light.shadow.needsUpdate=true;
+  }
+  group.userData={outline,repeat,trimRuns,light};
+  return {finish,group,collisions,lighting};
+}

@@ -1,0 +1,30 @@
+{
+  "changed": [
+    "0/deck/floor",
+    "0/inner/cutplaster",
+    "0/inner/lintel",
+    "0/inner/plaster"
+  ],
+  "unchanged": 48,
+  "stableFoundation": true,
+  "stableBasement": true,
+  "areas": {
+    "top": 0.24282400000004145,
+    "bottom": 0.11074400000001106,
+    "relief": 0.1320800000000008
+  },
+  "lintel": [
+    [
+      6.7606,
+      7.9206
+    ],
+    [
+      10.5664,
+      10.8204
+    ],
+    [
+      2.12,
+      2.32
+    ]
+  ]
+}
